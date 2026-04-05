@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Secret Chat App | Group & Private</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: black;
+      color: #0f0;
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 0;
+      padding: 12px;
+    }
+
+    /* main container that holds all views */
+    .app-container {
+      width: 100%;
+      max-width: 700px;
+      height: 95vh;
+      background: #000;
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+      border: 1px solid #0f0;
+    }
+
+    /* header dynamic */
+    .chat-header {
+      background-color: #0a0a0a;
+      padding: 16px 20px;
+      border-bottom: 1px solid #0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .logo {
+      font-weight: bold;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      text-shadow: 0 0 3px #0f0;
+    }
+
+    .user-info {
+      background: #111;
+      padding: 6px 12px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      border: 1px solid #2a2;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: 1px solid #0f0;
+      color: #0f0;
+      padding: 6px 14px;
+      border-radius: 40px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+    }
+
+    .nav-btn.active {
+      background: #0f0;
+      color: black;
+      box-shadow: 0 0 8px #0f0;
+    }
+
+    .nav-btn:hover {
+      background: #1a3;
+      color: black;
+    }
+
+    .logout-btn {
+      background: #300;
+      border-color: #a00;
+      color: #f88;
+    }
+
+    .logout-btn:hover {
+      background: #a00;
+      color: white;
+    }
+
+    /* main panel content */
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #010101;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* auth forms (login/register) */
+    .auth-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    .auth-card {
+      background: #0f0f0f;
+      border: 1px solid #2a6;
+      border-radius: 28px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 320px;
+      box-shadow: 0 8px 20px rgba(0,255,0,0.1);
+    }
+
+    .auth-card h2 {
+      text-align: center;
+      margin-bottom: 24px;
+      font-size: 1.8rem;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px 14px;
+      margin: 10px 0;
+      background: black;
+      border: 1px solid #0f0;
+      color: #0f0;
+      border-radius: 40px;
+      font-size: 1rem;
+    }
+
+    .auth-input:focus {
+      outline: none;
+      border-color: #4f4;
+      box-shadow: 0 0 5px #0f0;
+    }
+
+    .auth-btn {
+      width: 100%;
+      background: #0f0;
+      color: black;
+      font-weight: bold;
+      padding: 12px;
+      border: none;
+      border-radius: 40px;
+      margin-top: 16px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .auth-switch {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.85rem;
+    }
+
+    .auth-switch span {
+      color: #2e8;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .error-msg {
+      color: #f55;
+      font-size: 0.8rem;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* chat messages area (group & private share same layout but different logic) */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    #messages-container {
+      flex: 1;
+      overflow-y: auto;
+      background-color: #050505;
+      border: 1px solid #1c4;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .message {
+      margin: 8px 0;
+      padding: 8px 14px;
+      border-radius: 20px;
+      max-width: 85%;
+      word-wrap: break-word;
+      font-size: 0.95rem;
+      width: fit-content;
+    }
+
+    .message-sent {
+      background-color: #1a4a1a;
+      color: #cfc;
+      margin-left: auto;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-received {
+      background-color: #1e2a1a;
+      color: #ada;
+      border-bottom-left-radius: 4px;
+      border: 1px solid #2c5a2c;
+    }
+
+    .message-system {
+      text-align: center;
+      font-style: italic;
+      color: #6a6;
+      background: none;
+      font-size: 0.75rem;
+    }
+
+    .message-sender-name {
+      font-size: 0.7rem;
+      font-weight: bold;
+      color: #8f8;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* private selector */
+    .private-selector {
+      background: #0a0f0a;
+      padding: 12px;
+      border-radius: 32px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid #1f4;
+    }
+
+    .private-selector label {
+      font-weight: bold;
+    }
+
+    #user-select {
+      flex: 1;
+      background: black;
+      border: 1px solid #0f0;
+      color: #0f0;
+      padding: 8px 12px;
+      border-radius: 32px;
+    }
+
+    /* input area */
+    .input-area {
+      display: flex;
+      gap: 12px;
+      background: #0a0a0a;
+      padding: 8px;
+      border-radius: 60px;
+      border: 1px solid #1b4;
+    }
+
+    #message-input {
+      flex: 1;
+      background: black;
+      border: none;
+      color: #0f0;
+      padding: 12px 16px;
+      border-radius: 60px;
+      font-size: 1rem;
+    }
+
+    #message-input:focus {
+      outline: none;
+    }
+
+    #send-button {
+      background: #0f0;
+      border: none;
+      color: black;
+      font-weight: bold;
+      padding: 0 20px;
+      border-radius: 60px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+
+    #send-button:hover {
+      background: #2e2;
+      transform: scale(0.97);
+    }
+
+    /* scrollbar */
+    #messages-container::-webkit-scrollbar {
+      width: 5px;
+    }
+    #messages-container::-webkit-scrollbar-track {
+      background: #111;
+    }
+    #messages-container::-webkit-scrollbar-thumb {
+      background: #0f0;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="app-container" id="appRoot">
+  <!-- dynamic header -->
+  <div class="chat-header" id="dynamicHeader">
+    <div class="logo">🔒 SECRET CHAT</div>
+    <div class="user-info" id="userDisplay">Not logged in</div>
+    <div class="nav-buttons" id="navButtons" style="display: none;">
+      <button class="nav-btn" id="groupNavBtn">💬 GROUP</button>
+      <button class="nav-btn" id="privateNavBtn">🔐 PRIVATE</button>
+      <button class="nav-btn logout-btn" id="logoutBtn">🚪 EXIT</button>
+    </div>
+  </div>
+
+  <!-- AUTH PANEL (login/register) -->
+  <div id="authPanel" class="panel">
+    <div class="auth-container">
+      <div class="auth-card" id="loginCard">
+        <h2>🔑 LOGIN</h2>
+        <input type="text" id="loginUsername" class="auth-input" placeholder="Username" autocomplete="off">
+        <input type="password" id="loginPassword" class="auth-input" placeholder="Password">
+        <button id="doLoginBtn" class="auth-btn">LOGIN</button>
+        <div class="auth-switch">Don't have account? <span id="showRegister">Register now</span></div>
+        <div id="loginError" class="error-msg"></div>
+      </div>
+      <div class="auth-card hidden" id="registerCard">
+        <h2>📝 REGISTER</h2>
+        <input type="text" id="regUsername" class="auth-input" placeholder="Choose username" autocomplete="off">
+        <input type="password" id="regPassword" class="auth-input" placeholder="Password">
+        <button id="doRegisterBtn" class="auth-btn">CREATE ACCOUNT</button>
+        <div class="auth-switch">Already have account? <span id="showLogin">Back to Login</span></div>
+        <div id="regError" class="error-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT MAIN PANEL (group + private views) -->
+  <div id="chatPanel" class="panel hidden">
+    <!-- Group chat view -->
+    <div id="groupView" class="chat-area">
+      <div id="messages-container" id="groupMessagesContainer"></div>
+      <div class="input-area">
+        <input type="text" id="message-input" placeholder="Type a message...">
+        <button id="send-button">SEND</button>
+      </div>
+    </div>
+
+    <!-- Private chat view -->
+    <div id="privateView" class="chat-area hidden">
+      <div class="private-selector">
+        <label>👤 Chat with:</label>
+        <select id="user-select"></select>
+      </div>
+      <div id="privateMessagesContainer" style="flex:1; overflow-y: auto; background: #050505; border:1px solid #1c4; border-radius: 16px; padding: 12px; margin-bottom: 12px;"></div>
+      <div class="input-area">
+        <input type="text" id="private-message-input" placeholder="Private message...">
+        <button id="private-send-button">SEND</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+  import { 
+    getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, 
+    where, getDocs, Timestamp, doc, getDoc, setDoc, updateDoc, arrayUnion, arrayRemove
+  } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+  // ---------- Firebase Config (from given files) ----------
+  const firebaseConfig = {
+    apiKey: "AIzaSyCIJWCAXEeThg8kxMi_mPgGbzoDc7nC3VA",
+    authDomain: "chat-application-e0fad.firebaseapp.com",
+    projectId: "chat-application-e0fad",
+    storageBucket: "chat-application-e0fad.firebasestorage.app",
+    messagingSenderId: "356894196505",
+    appId: "1:356894196505:web:95277f7457aa1336cabb88",
+    measurementId: "G-YEHRW4X50P"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // ---------- Global state ----------
+  let currentUser = null;      // { username, passwordHash? we store plain for demo, but better plain simple for chat}
+  let activeChatMode = "group";  // "group" or "private"
+  let selectedPrivateUser = "";   // username for private chat
+  let unsubscribeGroup = null;
+  let unsubscribePrivate = null;
+
+  // DOM elements
+  const authPanel = document.getElementById("authPanel");
+  const chatPanel = document.getElementById("chatPanel");
+  const loginCard = document.getElementById("loginCard");
+  const registerCard = document.getElementById("registerCard");
+  const groupView = document.getElementById("groupView");
+  const privateView = document.getElementById("privateView");
+  const groupNavBtn = document.getElementById("groupNavBtn");
+  const privateNavBtn = document.getElementById("privateNavBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const userDisplaySpan = document.getElementById("userDisplay");
+  const navButtonsDiv = document.getElementById("navButtons");
+
+  // Group elements
+  const groupMessagesDiv = document.getElementById("messages-container");
+  const groupMessageInput = document.getElementById("message-input");
+  const groupSendBtn = document.getElementById("send-button");
+
+  // Private elements
+  const privateMessagesDiv = document.getElementById("privateMessagesContainer");
+  const privateMessageInput = document.getElementById("private-message-input");
+  const privateSendBtn = document.getElementById("private-send-button");
+  const userSelect = document.getElementById("user-select");
+
+  // ---------- Helper: load user list for private chat (all registered users except current) ----------
+  async function loadUserListForPrivate() {
+    if (!currentUser) return;
+    try {
+      const usersSnapshot = await getDocs(collection(db, "chat_users"));
+      userSelect.innerHTML = '<option value="" disabled selected>-- Select user --</option>';
+      usersSnapshot.forEach(docSnap => {
+        const userData = docSnap.data();
+        const username = userData.username;
+        if (username !== currentUser.username) {
+          const option = document.createElement("option");
+          option.value = username;
+          option.textContent = username;
+          userSelect.appendChild(option);
+        }
+      });
+      // if previously selected user exists, restore
+      if (selectedPrivateUser && document.querySelector(`option[value="${selectedPrivateUser}"]`)) {
+        userSelect.value = selectedPrivateUser;
+      } else {
+        selectedPrivateUser = "";
+      }
+    } catch (err) {
+      console.error("load users error", err);
+    }
+  }
+
+  // ---------- Private messages realtime listener ----------
+  function setupPrivateListener() {
+    if (unsubscribePrivate) unsubscribePrivate();
+    if (!currentUser || !selectedPrivateUser) {
+      if (privateMessagesDiv) privateMessagesDiv.innerHTML = '<div class="message message-system">Select a user to start private chat</div>';
+      return;
+    }
+    const roomId = [currentUser.username, selectedPrivateUser].sort().join("_");
+    const q = query(collection(db, "chat_messages"), where("room", "==", roomId), orderBy("timestamp", "asc"));
+    unsubscribePrivate = onSnapshot(q, (snapshot) => {
+      privateMessagesDiv.innerHTML = "";
+      if (snapshot.empty) {
+        privateMessagesDiv.innerHTML = '<div class="message message-system">✨ No messages yet. Send first message!</div>';
+      }
+      snapshot.forEach(docSnap => {
+        const msg = docSnap.data();
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add("message");
+        const isSender = (msg.sender === currentUser.username);
+        messageDiv.classList.add(isSender ? "message-sent" : "message-received");
+        const nameSpan = document.createElement("span");
+        nameSpan.classList.add("message-sender-name");
+        nameSpan.textContent = msg.sender;
+        const textSpan = document.createElement("span");
+        textSpan.textContent = msg.text;
+        messageDiv.appendChild(nameSpan);
+        messageDiv.appendChild(textSpan);
+        privateMessagesDiv.appendChild(messageDiv);
+      });
+      privateMessagesDiv.scrollTop = privateMessagesDiv.scrollHeight;
+    }, (error) => {
+      console.error("Private listener error", error);
+    });
+  }
+
+  // send private message (uses same group.html style but with room field)
+  async function sendPrivateMessage(text) {
+    if (!text.trim()) return;
+    if (!selectedPrivateUser) {
+      alert("Please select a user from dropdown");
+      return;
+    }
+    const roomId = [currentUser.username, selectedPrivateUser].sort().join("_");
+    try {
+      await addDoc(collection(db, "chat_messages"), {
+        sender: currentUser.username,
+        text: text.trim(),
+        room: roomId,
+        timestamp: serverTimestamp()
+      });
+      privateMessageInput.value = "";
+    } catch (err) {
+      console.error("send private error", err);
+    }
+  }
+
+  // ---------- Group messages listener (same as group.html) ----------
+  function setupGroupListener() {
+    if (unsubscribeGroup) unsubscribeGroup();
+    const q = query(collection(db, "chat_messages"), orderBy("timestamp", "asc"));
+    unsubscribeGroup = onSnapshot(q, (snapshot) => {
+      // only show messages that have NO room field OR room = "general" (we treat group as room=general)
+      groupMessagesDiv.innerHTML = "";
+      let hasAny = false;
+      snapshot.forEach(docSnap => {
+        const msg = docSnap.data();
+        // group condition: either room == "general" or room field doesn't exist (legacy)
+        const isGroupMsg = (!msg.room || msg.room === "general");
+        if (isGroupMsg) {
+          hasAny = true;
+          const messageDiv = document.createElement("div");
+          messageDiv.classList.add("message");
+          const isSender = (msg.sender === currentUser?.username);
+          messageDiv.classList.add(isSender ? "message-sent" : "message-received");
+          const nameSpan = document.createElement("span");
+          nameSpan.classList.add("message-sender-name");
+          nameSpan.textContent = msg.sender || "Anonymous";
+          const textSpan = document.createElement("span");
+          textSpan.textContent = msg.text;
+          messageDiv.appendChild(nameSpan);
+          messageDiv.appendChild(textSpan);
+          groupMessagesDiv.appendChild(messageDiv);
+        }
+      });
+      if (!hasAny) groupMessagesDiv.innerHTML = '<div class="message message-system">🌟 Group chat empty. Say something!</div>';
+      groupMessagesDiv.scrollTop = groupMessagesDiv.scrollHeight;
+    });
+  }
+
+  async function sendGroupMessage(text) {
+    if (!text.trim()) return;
+    try {
+      await addDoc(collection(db, "chat_messages"), {
+        sender: currentUser.username,
+        text: text.trim(),
+        room: "general",   // group room identifier
+        timestamp: serverTimestamp()
+      });
+      groupMessageInput.value = "";
+    } catch (err) {
+      console.error("group send error", err);
+    }
+  }
+
+  // ---------- Authentication logic (simple user collection) ----------
+  async function registerUser(username, password) {
+    if (!username.trim() || !password.trim()) throw new Error("Username/password required");
+    const userRef = doc(db, "chat_users", username);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) throw new Error("Username already exists");
+    await setDoc(userRef, {
+      username: username,
+      password: password,   // plain for demo, but fine for simple secret chat
+      createdAt: serverTimestamp()
+    });
+    // also create an entry in allUsers list
+    return true;
+  }
+
+  async function loginUser(username, password) {
+    const userRef = doc(db, "chat_users", username);
+    const userSnap = await getDoc(userRef);
+    if (!userSnap.exists()) throw new Error("User not found");
+    const data = userSnap.data();
+    if (data.password !== password) throw new Error("Wrong password");
+    return { username: data.username };
+  }
+
+  // UI switching after login
+  function showChatUI(user) {
+    currentUser = user;
+    userDisplaySpan.innerText = `👤 ${user.username}`;
+    authPanel.classList.add("hidden");
+    chatPanel.classList.remove("hidden");
+    navButtonsDiv.style.display = "flex";
+    // default to group view
+    activeChatMode = "group";
+    groupView.classList.remove("hidden");
+    privateView.classList.add("hidden");
+    groupNavBtn.classList.add("active");
+    privateNavBtn.classList.remove("active");
+    // setup listeners
+    setupGroupListener();
+    // load user list for private
+    loadUserListForPrivate();
+    // reset private selection
+    selectedPrivateUser = "";
+    if (unsubscribePrivate) unsubscribePrivate();
+    privateMessagesDiv.innerHTML = '<div class="message message-system">Select a user to start conversation</div>';
+  }
+
+  function logout() {
+    if (unsubscribeGroup) unsubscribeGroup();
+    if (unsubscribePrivate) unsubscribePrivate();
+    currentUser = null;
+    activeChatMode = "group";
+    authPanel.classList.remove("hidden");
+    chatPanel.classList.add("hidden");
+    navButtonsDiv.style.display = "none";
+    userDisplaySpan.innerText = "Not logged in";
+    groupMessageInput.value = "";
+    privateMessageInput.value = "";
+    // clear errors
+    document.getElementById("loginError").innerText = "";
+    document.getElementById("regError").innerText = "";
+    // reset forms
+    document.getElementById("loginUsername").value = "";
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("regUsername").value = "";
+    document.getElementById("regPassword").value = "";
+  }
+
+  // ---------- Event Listeners & UI toggles ----------
+  document.getElementById("showRegister").addEventListener("click", () => {
+    loginCard.classList.add("hidden");
+    registerCard.classList.remove("hidden");
+  });
+  document.getElementById("showLogin").addEventListener("click", () => {
+    registerCard.classList.add("hidden");
+    loginCard.classList.remove("hidden");
+  });
+
+  document.getElementById("doLoginBtn").addEventListener("click", async () => {
+    const username = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const errDiv = document.getElementById("loginError");
+    errDiv.innerText = "";
+    try {
+      const user = await loginUser(username, password);
+      showChatUI(user);
+    } catch (err) {
+      errDiv.innerText = err.message;
+    }
+  });
+
+  document.getElementById("doRegisterBtn").addEventListener("click", async () => {
+    const username = document.getElementById("regUsername").value.trim();
+    const password = document.getElementById("regPassword").value;
+    const errDiv = document.getElementById("regError");
+    errDiv.innerText = "";
+    if (username.length < 3) {
+      errDiv.innerText = "Username at least 3 chars";
+      return;
+    }
+    if (password.length < 3) {
+      errDiv.innerText = "Password at least 3 chars";
+      return;
+    }
+    try {
+      await registerUser(username, password);
+      // auto login after register
+      const user = await loginUser(username, password);
+      showChatUI(user);
+    } catch (err) {
+      errDiv.innerText = err.message;
+    }
+  });
+
+  // group / private navigation
+  groupNavBtn.addEventListener("click", () => {
+    if (!currentUser) return;
+    activeChatMode = "group";
+    groupView.classList.remove("hidden");
+    privateView.classList.add("hidden");
+    groupNavBtn.classList.add("active");
+    privateNavBtn.classList.remove("active");
+    // refresh group listener (ensure it's alive)
+    setupGroupListener();
+    if (unsubscribePrivate) unsubscribePrivate();
+  });
+
+  privateNavBtn.addEventListener("click", async () => {
+    if (!currentUser) return;
+    activeChatMode = "private";
+    groupView.classList.add("hidden");
+    privateView.classList.remove("hidden");
+    groupNavBtn.classList.remove("active");
+    privateNavBtn.classList.add("active");
+    // reload user list
+    await loadUserListForPrivate();
+    // if there is already selected user, start listener
+    if (selectedPrivateUser) {
+      setupPrivateListener();
+    } else {
+      if (unsubscribePrivate) unsubscribePrivate();
+      privateMessagesDiv.innerHTML = '<div class="message message-system">🔍 Select a user from dropdown to chat privately</div>';
+    }
+  });
+
+  // user select change handler
+  userSelect.addEventListener("change", (e) => {
+    selectedPrivateUser = e.target.value;
+    if (selectedPrivateUser && currentUser) {
+      setupPrivateListener();
+    } else {
+      if (unsubscribePrivate) unsubscribePrivate();
+      privateMessagesDiv.innerHTML = '<div class="message message-system">💬 Pick a user to start private messaging</div>';
+    }
+  });
+
+  // send group message
+  groupSendBtn.addEventListener("click", () => {
+    if (!currentUser) return;
+    sendGroupMessage(groupMessageInput.value);
+  });
+  groupMessageInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendGroupMessage(groupMessageInput.value);
+    }
+  });
+
+  // send private message
+  privateSendBtn.addEventListener("click", () => {
+    if (!currentUser) return;
+    sendPrivateMessage(privateMessageInput.value);
+  });
+  privateMessageInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendPrivateMessage(privateMessageInput.value);
+    }
+  });
+
+  logoutBtn.addEventListener("click", () => {
+    logout();
+  });
+
+
+
+  // initial check: not logged in
+  logout();
+</script>
+</body>
+</html>
+<!-- import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, deleteDoc, Timestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyCIJWCAXEeThg8kxMi_mPgGbzoDc7nC3VA",
+authDomain: "chat-application-e0fad.firebaseapp.com",
+projectId: "chat-application-e0fad",
+storageBucket: "chat-application-e0fad.firebasestorage.app",
+messagingSenderId: "356894196505",
+appId: "1:356894196505:web:95277f7457aa1336cabb88",
+measurementId: "G-YEHRW4X50P"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+Collection Fields
+chat_users username, password, createdAt
+chat_messages sender, text, room, timestamp
+
+ဒါတွေကိုသုံးပြီးmessenger web application တစ်ခုရေးပေး
+Title နက်headerမှာ Secret Chat Appလို့ရေးပေး
+Messenger လိုအကုန်လုပ်လို့ရပေမယ့် Bg black and Text colour green-->
